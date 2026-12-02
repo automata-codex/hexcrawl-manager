@@ -1,5 +1,46 @@
 # @skyreach/web
 
+## 4.3.0
+
+### Minor Changes
+
+- 9c3a85f: Faction territory `hexes` now accepts hex ranges, so a faction's claim no
+  longer has to list every hex individually:
+  - **Rectangle** `F10:J14` / `0610:1014`: every column × every row between two
+    corners (either order).
+  - **Radius** `M25+2` / `1325+2`: every hex within N steps of a center.
+  - **Exclusion** `-G12`: any form prefixed with `-` is removed from the claim.
+    Order doesn't matter: the result is (all includes) minus (all excludes).
+
+  Single hex IDs still work, so existing data is unchanged.
+  - `@achm/core`: new `expandHexSpecs(specs, mapConfig)` expands specs using the
+    map config's notation, grid size and out-of-bounds list. Hexes you type
+    (single IDs, corners, centers) must be inside the grid; ranges are clipped to
+    the grid and skip out-of-bounds hexes. Radius is capped at the grid's largest
+    dimension. Errors are collected per spec rather than thrown.
+  - `@achm/schemas`: new `HexSpecSchema` (shape check only) used by
+    `FactionSchema.hexes`. It restores unquoted numeric-notation IDs that YAML
+    parses as numbers (`0101` → 101 → `"0101"`, `-0101` → `"-0101"`).
+  - `@achm/web`: `/api/map-territories.json` returns expanded hex IDs, and
+    `validate:faction-hexes` validates each spec against the map config. Missing
+    `map.yaml` is now an error when any faction claims territory.
+
+- d5e8962: Each faction's territory is now its own layer on the interactive map. The
+  **Faction Territory** layer becomes a master switch, with one toggle per
+  territory-claiming faction indented beneath it in the layers panel. A faction's
+  outline draws only when both the master switch and its own toggle are on, so
+  one click still hides all territory, and turning factions off isolates the
+  rest. Faction toggles default to on, stay clickable (dimmed) while the master
+  switch is off, and their state persists across reloads like other layers.
+  - Child layers are generated from `/api/map-territories.json`, so a faction
+    gets a toggle automatically once it claims territory; no `map.yaml` change.
+  - New `utils/map-layers.ts` holds the parent/child layer logic
+    (`withChildLayers`, `effectiveVisibility`, `panelOrder`).
+  - `initializeLayerVisibility` accepts child layers, and the map loads territory
+    before initializing layers so saved per-faction toggles are restored.
+  - `MapOutline` reads the new `effectiveLayerVisibility` store, which applies
+    parent gating.
+
 ## 4.2.0
 
 ### Minor Changes
