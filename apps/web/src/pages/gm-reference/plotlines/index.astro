@@ -1,42 +1,26 @@
 ---
 import { sortIgnoringArticles } from '@achm/core';
-import { isActive } from '@achm/schemas';
 import { getCollection } from 'astro:content';
 
-import Card from '../../../components/Card.astro';
-import CardGrid from '../../../components/CardGrid.astro';
+import PlotlineCardList from '../../../components/PlotlineCardList.svelte';
 import SecretLayout from '../../../layouts/SecretLayout.astro';
 
-// TODO(content-status): no "Show inactive" toggle here — inactive volume is
-// expected to stay low for plotlines. Promote to a filterable list with a
-// toggle if/when enough plotlines are inactive that hidden entries cause
-// confusion. See docs/specs/content-status-fields.md §"Campaign status".
 // Note: `campaignStatus` is independent of the plotline lifecycle `status`
-// field (active/dormant/resolved); this filter only hides inactive entries.
+// field (active/dormant/resolved). Inactive plotlines are hidden by default;
+// the "View inactive" checkbox reveals them.
 const plotlines = await getCollection('plotlines');
-const sortedPlotlines = plotlines
-  .filter((p) => isActive(p.data))
-  .sort((a, b) => sortIgnoringArticles(a.data.title, b.data.title));
+const items = plotlines
+  .sort((a, b) => sortIgnoringArticles(a.data.title, b.data.title))
+  .map((p) => ({
+    slug: p.data.slug,
+    title: p.data.title,
+    cardText: p.data.blurb ?? p.data.summary,
+    campaignStatus: p.data.campaignStatus,
+  }));
 
 const title = 'Plotlines';
 ---
 
 <SecretLayout title={title}>
-  {sortedPlotlines.length === 0 && <p>No plotlines found.</p>}
-
-  <CardGrid>
-    {
-      sortedPlotlines.map((pointcrawl) => {
-        const cardText = pointcrawl.data.blurb ?? pointcrawl.data.summary;
-        return (
-          <Card
-            title={pointcrawl.data.title}
-            href={`/gm-reference/plotlines/${pointcrawl.data.slug}`}
-          >
-            {cardText && <p>{cardText}</p>}
-          </Card>
-        );
-      })
-    }
-  </CardGrid>
+  <PlotlineCardList client:load plotlines={items} />
 </SecretLayout>
