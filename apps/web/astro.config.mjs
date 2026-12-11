@@ -20,6 +20,7 @@ export default defineConfig({
   }),
   publicDir: getPublicDir(),
   server: {
+    allowedHosts: ['iapetus'],
     host: '0.0.0.0', // Listen on all network interfaces for Railway
     port: Number(process.env.PORT) || 4321, // Use Railway's PORT env var
   },
